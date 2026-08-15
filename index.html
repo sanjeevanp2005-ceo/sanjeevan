@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XGen Automations | Private AI Agents on Azure</title>
+  <meta name="description" content="Private AI agents deployed inside your own Azure tenant. Document intelligence, RAG chatbots, and workflow automation for businesses that can't put data on someone else's cloud.">
+  
+  <!-- Typography & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@200;300;400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgBase: '#F5F4F0',
+            textDark: '#111',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            plex: ['"IBM Plex Sans"', 'sans-serif'],
+            mono: ['monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @keyframes drift1 { 0%,100%{transform:translate(0,0) rotate(0deg)} 50%{transform:translate(30px,-40px) rotate(8deg)} }
+    @keyframes drift2 { 0%,100%{transform:translate(0,0) rotate(0deg)} 50%{transform:translate(-40px,30px) rotate(-6deg)} }
+    @keyframes drift3 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(20px,50px) scale(1.05)} }
+    .drift-a { animation: drift1 14s ease-in-out infinite; }
+    .drift-b { animation: drift2 19s ease-in-out infinite; }
+    .drift-c { animation: drift3 24s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .drift-a, .drift-b, .drift-c { animation: none !important; }
+    }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    /* Animated accordion */
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .faq-panel.open {
+      grid-template-rows: 1fr;
+    }
+    .faq-panel > div {
+      overflow: hidden;
+    }
+    .faq-panel p {
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 300ms ease, transform 300ms ease;
+    }
+    .faq-panel.open p {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 300ms ease 100ms, transform 300ms ease 100ms;
+    }
+    .faq-icon {
+      transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .faq-icon.open {
+      transform: rotate(45deg);
+    }
+
+    /* Smooth Scroll */
+    html {
+      scroll-behavior: smooth;
+    }
+    
+    body {
+      background-color: #F5F4F0;
+      color: #111;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
+
+    html {
+      overflow-x: clip;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F5F4F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.1);
+      border-radius: 9px;
+    }
+
+    /* Smooth Hardware-Accelerated Animations */
+    .smooth-transition {
+      transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity, filter;
+    }
+
+    /* Staggered Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom Marquee Animations */
+    @keyframes marqueeLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-33.33%); }
+    }
+    @keyframes marqueeRight {
+      0% { transform: translateX(-33.33%); }
+      100% { transform: translateX(0); }
+    }
+    .animate-marquee-left {
+      animation: marqueeLeft 32s linear infinite;
+    }
+    .animate-marquee-right {
+      animation: marqueeRight 26s linear infinite;
+    }
+
+    /* Bento Card Hover Spot */
+    .bento-card {
+      transition: border-color 0.4s ease, background-color 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stacking Sticky Cards Scale Transition */
+    .card-scaler {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased bg-bgBase text-textDark">
+
+  <!-- ── 1. INTRO ANIMATION CURTAIN ────────────────────────────────────── -->
+  <div id="intro-curtain" class="fixed inset-0 z-[100] bg-[#f5f4f1] transition-all duration-[1200ms] cubic-bezier(0.76, 0, 0.24, 1) flex items-center justify-center pointer-events-none">
+    <div class="flex gap-2" id="intro-letters-container">
+      <!-- Generated via JS for exact stagger -->
+    </div>
+  </div>
+
+  <!-- ── 2. STICKY NAVIGATION ─────────────────────────────────────────── -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-[#F5F4F0]/70 backdrop-blur-xl border-b border-black/[0.05]">
+    <div class="max-w-6xl mx-auto px-6 h-16 md:h-20 flex items-center justify-between">
+      <div class="flex items-center gap-10">
+        <a href="#" class="font-plex text-lg md:text-xl font-medium tracking-tight">XGEN AUTOMATIONS</a>
+        <nav class="hidden md:flex items-center gap-8">
+          <a href="#platform" class="text-xs text-black/55 hover:text-black tracking-widest uppercase transition-colors">Services</a>
+          <a href="#agents" class="text-xs text-black/55 hover:text-black tracking-widest uppercase transition-colors">Capabilities</a>
+          <a href="#workflow" class="text-xs text-black/55 hover:text-black tracking-widest uppercase transition-colors">Process</a>
+          <a href="#integrations" class="text-xs text-black/55 hover:text-black tracking-widest uppercase transition-colors">Integrations</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="https://cal.com/sanjeevanxgenautomations-jgbcm1/30min?overlayCalendar=true" target="_blank" rel="noopener" class="text-[10px] md:text-xs tracking-widest text-white bg-[#111] hover:bg-[#333] px-4 md:px-5 py-2 md:py-2.5 rounded-xl uppercase transition-all">Book a Call</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── 3. HERO SECTION ────────────────────────────────────────────────── -->
+  <section class="relative h-screen overflow-hidden flex flex-col justify-end">
+    <!-- Video background — optimized for webkit contrast and retina sharpness -->
+    <video
+      id="hero-video"
+      autoplay
+      loop
+      muted
+      playsinline
+      webkit-playsinline
+      preload="auto"
+      poster="https://hoirqrkdgbmvpwutwuwj.supabase.co/storage/v1/object/public/assets/assets/f8e75ffd-3780-45d5-a852-838b5e33ede8_3840w.webp"
+      class="absolute inset-0 w-full h-full object-cover z-0 scale-110 opacity-90"
+      style="will-change: auto; transform: translateZ(0);"
+      src="https://hoirqrkdgbmvpwutwuwj.supabase.co/storage/v1/object/public/generated-videos/9109ecbb-cdc4-4815-981e-2ea83be13765/1782999286314-2d8dfd1d-f5c0-4ad1-81a1-2055a64391da.mp4"
+    ></video>
+
+    <!-- Floating translucent bubble shapes -->
+    <div class="absolute inset-0 pointer-events-none z-[5]">
+      <div class="drift-a absolute top-[12%] left-[8%] w-40 h-40 sm:w-64 sm:h-64 rounded-full bg-gradient-to-br from-white/25 to-white/5 backdrop-blur-sm border border-white/20 shadow-[inset_0_0_60px_rgba(255,255,255,0.25)]"></div>
+      <div class="drift-b absolute top-[28%] right-[10%] w-28 h-28 sm:w-44 sm:h-44 rounded-[40%] bg-gradient-to-tl from-black/10 to-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_0_40px_rgba(0,0,0,0.1)]"></div>
+      <div class="drift-c absolute top-[52%] left-[38%] w-20 h-20 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-white/20 to-transparent backdrop-blur-[2px] border border-white/25"></div>
+      <div class="drift-b absolute top-[8%] left-[55%] w-14 h-14 sm:w-20 sm:h-20 rounded-[45%] bg-white/10 backdrop-blur-sm border border-white/20"></div>
+      <div class="drift-a absolute bottom-[38%] right-[28%] w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-black/10 to-transparent backdrop-blur-sm border border-white/10"></div>
+    </div>
+
+    <!-- Single clean gradient overlay — no backdrop-filter blur (causes mobile lag) -->
+    <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height: 70%; background: linear-gradient(to top, #F5F4F0 0%, #F5F4F0 15%, rgba(245,244,240,0.92) 28%, rgba(245,244,240,0.7) 42%, rgba(245,244,240,0.35) 60%, rgba(245,244,240,0.08) 80%, transparent 100%);"></div>
+
+    <!-- Hero Content Container -->
+    <div class="relative z-30 flex flex-col px-6 md:px-12 pb-12 md:pb-16 max-w-4xl">
+      <!-- Title — scalable text sizes for perfect mobile displays -->
+      <h1
+        id="hero-title"
+        class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-light text-[#111] leading-[1.0] tracking-tight mb-8 md:mb-10 opacity-0 blur-[20px] translate-y-8 transition-all duration-[1000ms]"
+        style="font-family: 'IBM Plex Sans', sans-serif;"
+      >
+        Private AI agents,<br>deployed inside<br>your own<br>Azure cloud.
+      </h1>
+
+      <!-- Metrics -->
+      <div class="flex gap-6 sm:gap-12">
+        <div class="hero-metric opacity-0 blur-[12px] translate-y-4 transition-all duration-[800ms] delay-[120ms]">
+          <div class="text-2xl sm:text-4xl text-[#111] font-light tracking-tight font-plex" id="metric-tasks">0</div>
+          <div class="text-[10px] md:text-xs text-black/40 tracking-widest uppercase mt-1 font-plex">Docs Processed</div>
+        </div>
+        <div class="hero-metric opacity-0 blur-[12px] translate-y-4 transition-all duration-[800ms] delay-[200ms]">
+          <div class="text-2xl sm:text-4xl text-[#111] font-light tracking-tight font-plex">99.9%</div>
+          <div class="text-[10px] md:text-xs text-black/40 tracking-widest uppercase mt-1 font-plex">Uptime</div>
+        </div>
+        <div class="hero-metric opacity-0 blur-[12px] translate-y-4 transition-all duration-[800ms] delay-[280ms]">
+          <div class="text-2xl sm:text-4xl text-[#111] font-light tracking-tight font-plex">100%</div>
+          <div class="text-[10px] md:text-xs text-black/40 tracking-widest uppercase mt-1 font-plex font-mono">Private By Default</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 4. PLATFORM OVERVIEW (BENTO GRID) ──────────────────────────────── -->
+  <section id="platform" class="py-24 md:py-32 px-6 md:px-12 lg:px-20">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-12 md:mb-16 reveal">
+        <!-- Pixel Icon Mock -->
+        <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] font-mono text-xs">⚡</div>
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">SERVICES</span>
+        </div>
+        <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.1]">
+          AI solutions built for<br>real business problems.
+        </h2>
+      </div>
+
+      <!-- Bento Grid -->
+      <div class="grid grid-cols-12 gap-3 bento-grid-container">
+        <!-- Big top bento card -->
+        <div class="col-span-12 p-6 md:p-8 min-h-[300px] md:min-h-[360px] flex flex-col justify-between relative overflow-hidden bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal">
+          <img
+            src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Org%20Arc%20-%20Upscaled-Sk90jShfu7nltLnhoQbaMJC1YaQKuU.png"
+            alt=""
+            aria-hidden="true"
+            class="absolute inset-0 w-full h-full object-cover object-[center_70%]"
+          />
+          <div class="absolute inset-0" style="background: linear-gradient(to bottom, transparent 35%, rgba(245,244,240,0.3) 50%, rgba(245,244,240,0.75) 65%, rgba(245,244,240,0.95) 80%, rgb(245,244,240) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); mask-image: linear-gradient(to top, black 50%, transparent 100%)"></div>
+          
+          <div class="relative z-10">
+            <div class="w-10 h-10 rounded-xl border border-black/10 bg-white/60 flex items-center justify-center mb-6 backdrop-blur-md">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="m4.93 4.93 2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+            </div>
+            <h3 class="text-lg md:text-xl font-light mb-3">Document Intelligence &amp; Extraction</h3>
+            <p class="text-xs md:text-sm text-black/45 leading-relaxed max-w-sm">
+              Turn invoices, forms, contracts, and scanned PDFs into structured, usable data — automatically.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3 smaller bento cards -->
+        <div class="col-span-12 md:col-span-4 p-6 md:p-8 min-h-[200px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[80ms]">
+          <div class="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center mb-5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <h3 class="text-base md:text-lg font-light mb-2">RAG Knowledge Chatbot</h3>
+          <p class="text-xs md:text-sm text-black/45 leading-relaxed">Ask questions across your own docs and policies instead of searching folders.</p>
+        </div>
+
+        <div class="col-span-12 md:col-span-4 p-6 md:p-8 min-h-[200px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[160ms]">
+          <div class="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center mb-5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+          </div>
+          <h3 class="text-base md:text-lg font-light mb-2">Workflow Automation</h3>
+          <p class="text-xs md:text-sm text-black/45 leading-relaxed">Connect your existing tools — email, CRM, spreadsheets — with an AI layer that acts on triggers.</p>
+        </div>
+
+        <div class="col-span-12 md:col-span-4 p-6 md:p-8 min-h-[200px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[240ms]">
+          <div class="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center mb-5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3 class="text-base md:text-lg font-light mb-2">Customer Support Agent</h3>
+          <p class="text-xs md:text-sm text-black/45 leading-relaxed">Handles FAQs and routes tickets using your existing documentation, trained on your business.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 5. AGENT TYPES (STICKY STACKING CARDS) ─────────────────────────── -->
+  <section id="agents" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-16 reveal">
+        <div>
+          <!-- Icon -->
+          <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">🤖</div>
+          <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">CAPABILITIES</span></div>
+          <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
+            Built on proven<br>Azure AI Foundry templates.
+          </h2>
+        </div>
+        <p class="text-xs md:text-sm text-black/45 leading-relaxed max-w-xs">
+          Every solution is deployed inside your own Azure tenant, configured to your workflow, and fully yours to own.
+        </p>
+      </div>
+
+      <!-- Stacking Cards Container -->
+      <div class="flex flex-col" style="perspective: 1400px; perspective-origin: 50% 0%;">
+        <!-- Card 1 -->
+        <div class="sticky mb-4 sticky-card" data-index="0" style="top: 80px; z-index: 10;">
+          <div class="card-scaler origin-top">
+            <div class="group relative bg-[#faf9f7] rounded-2xl border border-black/[0.07] overflow-hidden cursor-pointer shadow-[0_4px_24px_rgba(0,0,0,0.01)]">
+              <div class="relative w-full h-52 pointer-events-none md:hidden">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/researcher-CvhqOuV6irGwBOnJoTGFlXdbyYBRjb.png" alt="" class="absolute inset-0 w-full h-full object-cover" style="mask-image: linear-gradient(to bottom, black 35%, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 85%);">
+              </div>
+              <div class="hidden md:block absolute inset-y-0 right-0 w-1/2 pointer-events-none">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/researcher-CvhqOuV6irGwBOnJoTGFlXdbyYBRjb.png" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(to right, #faf9f7 0%, transparent 55%)"></div>
+              </div>
+              <div class="relative z-10 p-6 md:p-8 md:max-w-[60%]">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04] mb-6">DOCUMENT AI</span>
+                <h3 class="text-lg md:text-xl font-light mb-3">Document intelligence &amp; extraction</h3>
+                <p class="text-xs md:text-sm text-black/45 leading-relaxed mb-8">Reads invoices, forms, and contracts, extracts structured data, and flags anomalies automatically.</p>
+                <div class="flex gap-8 pt-6 border-t border-black/[0.06]">
+                  <div><div class="text-xl md:text-2xl font-light">Fast</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Turnaround</div></div>
+                  <div><div class="text-xl md:text-2xl font-light">Private</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Infrastructure</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="sticky mb-4 sticky-card" data-index="1" style="top: 96px; z-index: 11;">
+          <div class="card-scaler origin-top">
+            <div class="group relative bg-[#faf9f7] rounded-2xl border border-black/[0.07] overflow-hidden cursor-pointer shadow-[0_4px_24px_rgba(0,0,0,0.01)]">
+              <div class="relative w-full h-52 pointer-events-none md:hidden">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/coder-9bItvCegU6TXUqbX3tUXGBAtvkBkXp.png" alt="" class="absolute inset-0 w-full h-full object-cover" style="mask-image: linear-gradient(to bottom, black 35%, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 85%);">
+              </div>
+              <div class="hidden md:block absolute inset-y-0 right-0 w-1/2 pointer-events-none">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/coder-9bItvCegU6TXUqbX3tUXGBAtvkBkXp.png" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(to right, #faf9f7 0%, transparent 55%)"></div>
+              </div>
+              <div class="relative z-10 p-6 md:p-8 md:max-w-[60%]">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04] mb-6">VOICE AI</span>
+                <h3 class="text-lg md:text-xl font-light mb-3">Voice transcription &amp; summary</h3>
+                <p class="text-xs md:text-sm text-black/45 leading-relaxed mb-8">Converts meeting recordings and call transcripts into searchable text with AI-generated summaries.</p>
+                <div class="flex gap-8 pt-6 border-t border-black/[0.06]">
+                  <div><div class="text-xl md:text-2xl font-light">Fast</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Turnaround</div></div>
+                  <div><div class="text-xl md:text-2xl font-light">Accurate</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Transcripts</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="sticky mb-4 sticky-card" data-index="2" style="top: 112px; z-index: 12;">
+          <div class="card-scaler origin-top">
+            <div class="group relative bg-[#faf9f7] rounded-2xl border border-black/[0.07] overflow-hidden cursor-pointer shadow-[0_4px_24px_rgba(0,0,0,0.01)]">
+              <div class="relative w-full h-52 pointer-events-none md:hidden">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/analyst-Ysxnqg7Fpy2cfA56PiIttv1KximMhT.png" alt="" class="absolute inset-0 w-full h-full object-cover" style="mask-image: linear-gradient(to bottom, black 35%, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 85%);">
+              </div>
+              <div class="hidden md:block absolute inset-y-0 right-0 w-1/2 pointer-events-none">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/analyst-Ysxnqg7Fpy2cfA56PiIttv1KximMhT.png" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(to right, #faf9f7 0%, transparent 55%)"></div>
+              </div>
+              <div class="relative z-10 p-6 md:p-8 md:max-w-[60%]">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04] mb-6">ANALYST</span>
+                <h3 class="text-lg md:text-xl font-light mb-3">Data analysis &amp; insights</h3>
+                <p class="text-xs md:text-sm text-black/45 leading-relaxed mb-8">Connects to your data, runs analysis, and surfaces trends and anomalies automatically.</p>
+                <div class="flex gap-8 pt-6 border-t border-black/[0.06]">
+                  <div><div class="text-xl md:text-2xl font-light">Custom</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Built To Fit</div></div>
+                  <div><div class="text-xl md:text-2xl font-light">Fast</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Setup</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="sticky mb-4 sticky-card" data-index="3" style="top: 128px; z-index: 13;">
+          <div class="card-scaler origin-top">
+            <div class="group relative bg-[#faf9f7] rounded-2xl border border-black/[0.07] overflow-hidden cursor-pointer shadow-[0_4px_24px_rgba(0,0,0,0.01)]">
+              <div class="relative w-full h-52 pointer-events-none md:hidden">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/executor-o1q6509qMLXMtpBIGo49vcgOu34sI1.png" alt="" class="absolute inset-0 w-full h-full object-cover" style="mask-image: linear-gradient(to bottom, black 35%, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 85%);">
+              </div>
+              <div class="hidden md:block absolute inset-y-0 right-0 w-1/2 pointer-events-none">
+                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/executor-o1q6509qMLXMtpBIGo49vcgOu34sI1.png" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(to right, #faf9f7 0%, transparent 55%)"></div>
+              </div>
+              <div class="relative z-10 p-6 md:p-8 md:max-w-[60%]">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04] mb-6">EXECUTOR</span>
+                <h3 class="text-lg md:text-xl font-light mb-3">Workflow automation</h3>
+                <p class="text-xs md:text-sm text-black/45 leading-relaxed mb-8">Takes actions across your existing tools — sends messages, updates records, and triggers workflows automatically.</p>
+                <div class="flex gap-8 pt-6 border-t border-black/[0.06]">
+                  <div><div class="text-xl md:text-2xl font-light">Custom</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Integrations</div></div>
+                  <div><div class="text-xl md:text-2xl font-light">Reliable</div><div class="text-[10px] md:text-[11px] text-black/35 tracking-widest mt-0.5 uppercase">Uptime</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 6. WORKFLOW WORKINGS ──────────────────────────────────────────── -->
+
+  <section id="workflow" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06] overflow-hidden">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-12 md:mb-16 reveal">
+        <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">🛠️</div>
+        <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">PROCESS</span></div>
+        <h2 class="mt-5 text-3xl md:text-4xl font-light tracking-tight leading-[1.1]">
+          From your workflow to a<br>working agent in four steps.
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <!-- Step 1 -->
+        <div class="relative overflow-hidden flex flex-col min-h-[300px] md:min-h-[320px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal">
+          <div class="absolute inset-x-0 top-0 h-56 pointer-events-none">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/define-5aafAmGBrxZpOqJ3XLHY3n3qzC2I5K.png" alt="" class="w-full h-full object-cover object-top" style="mask-image: linear-gradient(to bottom, black 30%, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 80%);">
+          </div>
+          <div class="relative z-10 p-7">
+            <span class="font-pixel text-[11px] text-black/20 tracking-widest block">01</span>
+          </div>
+          <div class="relative z-10 px-7 pb-7 mt-auto pt-16">
+            <h3 class="text-xl md:text-2xl font-light mb-3">Define</h3>
+            <p class="text-xs md:text-sm text-black/45 leading-relaxed">We map your workflow — what data comes in, what needs to happen, and what "done" looks like.</p>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="relative overflow-hidden flex flex-col min-h-[300px] md:min-h-[320px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[80ms]">
+          <div class="absolute inset-x-0 top-0 h-56 pointer-events-none">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/compose-5RT5VR4f1Y3GoFmovqTKLTG4UXp3g2.png" alt="" class="w-full h-full object-cover object-top" style="mask-image: linear-gradient(to bottom, black 30%, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 80%);">
+          </div>
+          <div class="relative z-10 p-7">
+            <span class="font-pixel text-[11px] text-black/20 tracking-widest block">02</span>
+          </div>
+          <div class="relative z-10 px-7 pb-7 mt-auto pt-16">
+            <h3 class="text-xl md:text-2xl font-light mb-3">Configure</h3>
+            <p class="text-xs md:text-sm text-black/45 leading-relaxed">Configure the agent on Azure AI Foundry — connected to your documents, tools, and rules.</p>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="relative overflow-hidden flex flex-col min-h-[300px] md:min-h-[320px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[140ms]">
+          <div class="absolute inset-x-0 top-0 h-56 pointer-events-none">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/test-zm8guZwxJHtwWsJ7XO4B0CF7GzlNK8.png" alt="" class="w-full h-full object-cover object-top" style="mask-image: linear-gradient(to bottom, black 30%, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 80%);">
+          </div>
+          <div class="relative z-10 p-7">
+            <span class="font-pixel text-[11px] text-black/20 tracking-widest block">03</span>
+          </div>
+          <div class="relative z-10 px-7 pb-7 mt-auto pt-16">
+            <h3 class="text-xl md:text-2xl font-light mb-3">Test</h3>
+            <p class="text-xs md:text-sm text-black/45 leading-relaxed">Run it against real or synthetic samples from your business. Review every decision before going live.</p>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="relative overflow-hidden flex flex-col min-h-[300px] md:min-h-[320px] bento-card border border-black/[0.07] bg-white rounded-2xl group hover:border-black/[0.15] hover:bg-[#fafaf8] reveal delay-[200ms]">
+          <div class="absolute inset-x-0 top-0 h-56 pointer-events-none">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/deploy-an8fgHSLzniojkcmRyGGIFQUJF9T5J.png" alt="" class="w-full h-full object-cover object-top" style="mask-image: linear-gradient(to bottom, black 30%, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 80%);">
+          </div>
+          <div class="relative z-10 p-7">
+            <span class="font-pixel text-[11px] text-black/20 tracking-widest block">04</span>
+          </div>
+          <div class="relative z-10 px-7 pb-7 mt-auto pt-16">
+            <h3 class="text-xl md:text-2xl font-light mb-3">Deploy</h3>
+            <p class="text-xs md:text-sm text-black/45 leading-relaxed">Deployed inside your own Azure tenant. You own the infrastructure and the data, always.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 7. INTEGRATIONS ────────────────────────────────────────────────── -->
+  <section id="integrations" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-16 reveal">
+        <div>
+          <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">🔗</div>
+          <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">INTEGRATIONS</span></div>
+          <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.1]">
+            Connect any tool.<br>Control any system.
+          </h2>
+        </div>
+        <p class="text-xs md:text-sm text-black/45 leading-relaxed max-w-xs">
+          Works with the tools you already use — email, CRM, spreadsheets, and your internal systems.
+        </p>
+      </div>
+
+      <!-- Integrations container -->
+      <div class="rounded-2xl overflow-hidden border border-black/[0.07] flex flex-col md:block md:relative reveal">
+        <!-- Image backplane -->
+        <div class="relative w-full h-[240px] md:h-[480px] shrink-0">
+          <img
+            src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Org%20Arc%20-%20Upscaled-Sk90jShfu7nltLnhoQbaMJC1YaQKuU.png"
+            alt="Agent orchestration architecture"
+            class="absolute inset-0 w-full h-full object-cover object-center"
+          />
+        </div>
+
+        <!-- Glass overlay cards -->
+        <div class="flex flex-col gap-3 p-4 md:absolute md:bottom-4 md:right-4 md:p-0 md:w-72">
+          <!-- Glass card 1 -->
+          <div class="rounded-xl border border-white/50 p-5 md:p-6 backdrop-blur-2xl bg-white/60">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04] mb-3">SDK</span>
+            <h3 class="text-base md:text-lg font-light mb-2">Built to fit your stack</h3>
+            <p class="text-xs text-black/45 leading-relaxed mb-4">Every integration is custom-configured to your existing tools and data — no generic setup.</p>
+            <div class="bg-black/[0.05] rounded-lg border border-black/[0.07] p-3 font-mono text-[11px] text-black/50 leading-relaxed">
+              <span class="text-black/25">// tool definition</span><br>
+              <span class="text-blue-600/70">defineTool</span>({"{"}<br>
+              &nbsp;&nbsp;<span class="text-amber-700/70">name</span>: <span class="text-green-700/70">'fetchPrice'</span>,<br>
+              &nbsp;&nbsp;<span class="text-amber-700/70">run</span>: <span class="text-black/35">async (q) </span>=&gt;<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-600/70">api</span>.get(q)<br>
+              {"})"}
+            </div>
+          </div>
+
+          <!-- Glass card 2 -->
+          <div class="rounded-xl border border-white/50 p-5 md:p-6 backdrop-blur-2xl bg-white/60">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-1.5 h-1.5 rounded-full bg-emerald-500/80 animate-pulse"></div>
+              <span class="text-xs text-black/40 tracking-widest">PRIVATE DEPLOYMENT</span>
+            </div>
+            <p class="text-xs md:text-sm text-black/45">Runs entirely inside your own Azure tenant. Nothing routes through third-party servers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 8. SECURITY & OBSERVABILITY ──────────────────────────────────── -->
+  <section id="security" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-12 md:mb-16 reveal">
+        <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">🔒</div>
+        <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">SECURITY</span></div>
+        <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
+          Privacy by<br>architecture.
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Left details -->
+        <div class="space-y-6 reveal">
+          <p class="text-xs md:text-sm text-black/45 leading-relaxed">
+            Every agent runs inside your own cloud. There's no shared backend and no third-party data exposure to explain to your compliance team.
+          </p>
+
+          <div class="space-y-4">
+            <div class="flex gap-4">
+              <div class="w-1 bg-black/10 rounded-full shrink-0"></div>
+              <div>
+                <h3 class="text-xs md:text-sm font-light mb-1">Private Azure Azure Deployment</h3>
+                <p class="text-[10px] md:text-xs text-black/35">Runs entirely inside your own tenant, under your IT's control</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div class="w-1 bg-black/10 rounded-full shrink-0"></div>
+              <div>
+                <h3 class="text-xs md:text-sm font-light mb-1">Full Audit Trail</h3>
+                <p class="text-[10px] md:text-xs text-black/35">Every decision logged with full traceability</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div class="w-1 bg-black/10 rounded-full shrink-0"></div>
+              <div>
+                <h3 class="text-xs md:text-sm font-light mb-1">Real-time Observability</h3>
+                <p class="text-[10px] md:text-xs text-black/35">Monitor, debug, and replay any execution</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 flex flex-wrap gap-x-4 gap-y-2">
+            <div class="flex items-center gap-2 text-[10px] md:text-xs text-black/25"><span class="w-1 h-1 rounded-full bg-black/25"></span>Client-Owned Infrastructure</div>
+            <div class="flex items-center gap-2 text-[10px] md:text-xs text-black/25"><span class="w-1 h-1 rounded-full bg-black/25"></span>No Shared Backend</div>
+          </div>
+        </div>
+
+        <!-- Right live log simulator -->
+        <div class="p-5 md:p-6 border border-black/[0.07] bg-white rounded-2xl flex flex-col reveal delay-[100ms]" id="audit-log-panel">
+          <div class="text-[10px] md:text-xs text-black/30 tracking-widest uppercase mb-4">Live Audit Trail</div>
+          <div class="space-y-2" id="audit-log-container">
+            <!-- Simulated logs generated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 9. DEVELOPER EXPERIENCE (DEVEX TABS) ─────────────────────────── -->
+  <section id="devex" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-12 md:mb-16 reveal">
+        <div class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/[0.05] border border-black/[0.06] text-[10px] tracking-widest text-black/40 uppercase">
+          How It Works
+        </div>
+        <h2 class="mt-5 text-3xl md:text-4xl lg:text-5xl font-light tracking-tight leading-[1.1]">
+          Built on Azure AI Foundry.<br>Configured for your business.
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
+        <!-- Left Buttons -->
+        <div class="flex flex-col gap-3 reveal">
+          <button onclick="switchTab(0)" id="tab-btn-0" class="tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-white border-black/[0.12] shadow-sm">
+            <div class="flex gap-4 items-start">
+              <div class="tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.08] text-black/70">01</div>
+              <div>
+                <p class="tab-title text-sm font-light text-black/80">Map Workflow</p>
+                <p class="text-xs text-black/28 mt-0.5">Understand what you actually need</p>
+              </div>
+            </div>
+          </button>
+          <button onclick="switchTab(1)" id="tab-btn-1" class="tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-white/70 border-black/[0.06] shadow-sm">
+            <div class="flex gap-4 items-start">
+              <div class="tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.04] text-black/35">02</div>
+              <div>
+                <p class="tab-title text-sm font-light text-black/50">Configure Agent</p>
+                <p class="text-xs text-black/28 mt-0.5">Built on Azure AI Foundry templates</p>
+              </div>
+            </div>
+          </button>
+          <button onclick="switchTab(2)" id="tab-btn-2" class="tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-white/70 border-black/[0.06] shadow-sm">
+            <div class="flex gap-4 items-start">
+              <div class="tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.04] text-black/35">03</div>
+              <div>
+                <p class="tab-title text-sm font-light text-black/50">Connect Your Data</p>
+                <p class="text-xs text-black/28 mt-0.5">Your documents, tools, and rules</p>
+              </div>
+            </div>
+          </button>
+          <button onclick="switchTab(3)" id="tab-btn-3" class="tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-white/70 border-black/[0.06] shadow-sm">
+            <div class="flex gap-4 items-start">
+              <div class="tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.04] text-black/35">04</div>
+              <div>
+                <p class="tab-title text-sm font-light text-black/50">Deploy</p>
+                <p class="text-xs text-black/28 mt-0.5">Live inside your own Azure tenant</p>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Right Code Terminal -->
+        <div class="lg:col-span-2 rounded-2xl border border-black/[0.06] p-6 md:p-8 flex flex-col bg-white/70 shadow-sm min-h-[340px] reveal delay-[100ms]">
+          <div class="flex items-center justify-between mb-5 shrink-0">
+            <div class="text-[10px] tracking-widest uppercase text-black/30 transition-all duration-200" id="code-file-label">
+              terminal
+            </div>
+            <div class="flex gap-1.5" id="code-indicator-dots">
+              <!-- Indicators -->
+              <div class="w-2 h-2 rounded-full bg-black/25"></div>
+              <div class="w-2 h-2 rounded-full bg-black/8"></div>
+              <div class="w-2 h-2 rounded-full bg-black/8"></div>
+            </div>
+          </div>
+
+          <!-- Code Box -->
+          <div class="flex-1 rounded-xl p-5 md:p-6 overflow-hidden bg-black/[0.03] border border-black/[0.06]">
+            <div class="font-mono text-[11px] md:text-[12px] leading-6 transition-all duration-200" id="code-output-container">
+              <!-- Content loaded via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 10. MARQUEE CAPABILITIES ────────────────────────────────────── -->
+  <section class="py-0 border-t border-black/[0.06] overflow-hidden select-none">
+    <div class="flex border-b border-black/[0.06] w-[300%] overflow-hidden relative">
+      <div class="flex shrink-0 animate-marquee-left whitespace-nowrap">
+        <!-- Loop tags -->
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Document Intelligence</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">RAG Chatbots</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Workflow Automation</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Voice Transcription</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Data Extraction</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Compliance Checks</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Report Generation</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Invoice Processing</span></div>
+      </div>
+      <div class="flex shrink-0 animate-marquee-left whitespace-nowrap">
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Web Research</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Code Generation</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Email Drafting</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Data Analysis</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">PR Reviews</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">Scheduling</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">SQL Queries</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/20 shrink-0"></span><span class="text-xs md:text-sm text-black/45 tracking-wide">API Calls</span></div>
+      </div>
+    </div>
+    <div class="flex w-[300%] overflow-hidden relative">
+      <div class="flex shrink-0 animate-marquee-right whitespace-nowrap">
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Contract Review</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Meeting Summaries</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Chart Extraction</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Form Processing</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Anomaly Detection</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Deployment</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Audit Logging</span></div>
+      </div>
+      <div class="flex shrink-0 animate-marquee-right whitespace-nowrap">
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Report Writing</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Slack Summaries</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Lead Scoring</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Image Tagging</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Test Running</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Deployment</span></div>
+        <div class="flex items-center gap-6 px-10 py-5 border-r border-black/[0.06] shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-black/12 shrink-0"></span><span class="text-xs md:text-sm text-black/30 tracking-wide">Log Parsing</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 11. LIVE RUNNING AGENTS STATUS ────────────────────────────────── -->
+  <section id="live" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20 items-center">
+        <div class="reveal">
+          <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">🟢</div>
+          <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">LIVE RIGHT NOW</span></div>
+          <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]">
+            See automation<br>working, live.
+          </h2>
+          <p class="mt-6 text-sm md:text-base text-black/40 leading-relaxed max-w-sm">
+            This is a live demo of what an automation agent looks like in action — the same kind we build for your business.
+          </p>
+          <div class="mt-10 flex items-end gap-2">
+            <span class="font-mono text-4xl sm:text-6xl md:text-7xl font-light tracking-tight text-black/85 leading-none select-none" id="live-agents-counter">3,847</span>
+            <span class="text-black/30 text-xs md:text-sm mb-1 tracking-wide">example tasks (live demo)</span>
+          </div>
+        </div>
+        
+        <!-- Live activity feed box -->
+        <div class="relative reveal delay-[100ms]" id="live-feed-card-wrapper">
+          <!-- Dynamically generated list table -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 12. FINAL CTA ─────────────────────────────────────────────────── -->
+  <section id="pricing" class="relative py-28 md:py-40 px-6 md:px-12 lg:px-20 border-t border-black/[0.06] overflow-hidden bg-[#111]">
+    <!-- subtle background grid texture -->
+    <div class="absolute inset-0 opacity-[0.04] pointer-events-none" style="background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 48px 48px;"></div>
+
+    <div class="relative max-w-3xl mx-auto text-center reveal">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-white/40 bg-white/[0.06] mb-6">LET'S TALK</div>
+      <h2 class="text-3xl sm:text-4xl md:text-6xl font-light tracking-tight leading-[1.08] text-white">
+        Every project starts<br>with one conversation.
+      </h2>
+      <p class="mt-6 text-sm md:text-base text-white/45 leading-relaxed max-w-xl mx-auto">
+        Pricing depends on scope, so we don't post numbers here. Book a free 30-minute call — we'll map your workflow, and you'll walk away with a fixed quote. No obligation, no pressure.
+      </p>
+
+      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a href="https://cal.com/sanjeevanxgenautomations-jgbcm1/30min?overlayCalendar=true" target="_blank" rel="noopener" class="inline-flex items-center gap-2 py-4 px-10 rounded-xl text-xs md:text-sm tracking-widest transition-all duration-200 bg-white text-[#111] hover:bg-white/85 uppercase text-center font-medium">
+          Book a Free Call
+        </a>
+        <a href="mailto:sanjeevan@xgenautomations.com" class="inline-flex items-center gap-2 py-4 px-10 rounded-xl text-xs md:text-sm tracking-widest transition-all duration-200 border border-white/15 text-white/70 hover:text-white hover:border-white/30 uppercase text-center">
+          Email Instead
+        </a>
+      </div>
+
+      <div class="mt-14 pt-10 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-8 text-left max-w-2xl mx-auto">
+        <div>
+          <div class="font-pixel text-[11px] text-white/25 tracking-widest block mb-2">01</div>
+          <p class="text-xs text-white/50 leading-relaxed">Free 30-min discovery call</p>
+        </div>
+        <div>
+          <div class="font-pixel text-[11px] text-white/25 tracking-widest block mb-2">02</div>
+          <p class="text-xs text-white/50 leading-relaxed">Fixed quote, no hourly billing</p>
+        </div>
+        <div>
+          <div class="font-pixel text-[11px] text-white/25 tracking-widest block mb-2">03</div>
+          <p class="text-xs text-white/50 leading-relaxed">Pay only once it's live and working</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 12b. FAQ (ACCORDION) ─────────────────────────────────────────── -->
+  <section id="faq" class="py-24 md:py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
+    <div class="max-w-3xl mx-auto">
+      <div class="mb-12 md:mb-16 reveal">
+        <div class="w-10 h-10 border border-black/10 bg-white flex items-center justify-center rounded-xl mb-4 font-mono text-xs">❓</div>
+        <div><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">FAQ</span></div>
+        <h2 class="mt-5 text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
+          Questions, answered.
+        </h2>
+      </div>
+
+      <div class="flex flex-col divide-y divide-black/[0.07] border-t border-b border-black/[0.07]">
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">How does the private Azure deployment actually work?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">Every agent runs inside your own Azure tenant — not a shared backend we operate. Your IT team retains full custody of the infrastructure, configuration, and access at all times.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">What's this going to cost?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">Depends entirely on scope, so we don't quote a number until we understand your workflow. The discovery call is free, and you'll get a fixed quote after — no hourly billing, no surprises.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">Do I need technical staff to use this?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">No. Solutions are built for your business team to use directly. Your IT is only involved for the initial Azure deployment, not day-to-day use.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">How long does deployment take?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">Most single-agent projects go from kickoff to live in 1-3 weeks, depending on how complex your workflow is and how quickly we get access to what's needed.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">Is my data secure?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">Your data never leaves your own Azure environment. There's no shared backend or third-party server it passes through — full audit trail, full IT custody, always.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item py-5 reveal">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 cursor-pointer text-left" aria-expanded="false">
+            <h3 class="text-sm md:text-base font-light text-black/85">Do you offer ongoing support after launch?</h3>
+            <span class="faq-icon shrink-0 w-6 h-6 flex items-center justify-center text-black/40">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0V14M0 7H14" stroke="currentColor" stroke-width="1.4"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <div>
+              <p class="mt-3 pr-8 pb-1 text-xs md:text-sm text-black/45 leading-relaxed">Yes — every project includes support post-launch, and ongoing maintenance plans are available if you want continued updates or additional agents down the line.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row justify-center gap-4 mt-12 reveal">
+        <a href="https://cal.com/sanjeevanxgenautomations-jgbcm1/30min?overlayCalendar=true" target="_blank" rel="noopener" class="inline-block py-3 px-10 rounded-xl text-xs md:text-sm tracking-widest transition-all duration-200 bg-[#111] text-white hover:bg-[#333] uppercase text-center">Still Have Questions? Book a Call</a>
+        <a href="mailto:sanjeevan@xgenautomations.com" class="inline-block py-3 px-10 rounded-xl text-xs md:text-sm tracking-widest transition-all duration-200 border border-black/10 text-black/60 hover:border-black/25 hover:text-black hover:bg-black/[0.04] uppercase text-center">Email Us</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 13. FOOTER ───────────────────────────────────────────────────── -->
+  <footer class="border-t border-black/[0.06] py-12 flex flex-col items-center gap-2 text-center text-[10px] md:text-xs text-black/30 font-mono">
+    <a href="mailto:sanjeevan@xgenautomations.com" class="hover:text-black/60 transition-colors">sanjeevan@xgenautomations.com</a>
+    <span>&copy; 2026 XGen Automations. All rights reserved. Deployed privately on Azure.</span>
+  </footer>
+
+  <!-- ── 14. VANILLA JS LOGIC & ANIMATIONS ────────────────────────────── -->
+  <script>
+    // ─── A. Intro Animation Logic ───
+    const LETTERS = ["X", "G", "E", "N"];
+    const introCurtain = document.getElementById("intro-curtain");
+    const container = document.getElementById("intro-letters-container");
+
+    // Generate letters HTML
+    LETTERS.forEach((letter, i) => {
+      const span = document.createElement("span");
+      span.className = "font-sans font-bold text-[#111] leading-none select-none transition-all duration-[700ms] opacity-0 translate-y-12 blur-[36px] will-change-transform";
+      span.style.fontSize = `calc((100vw - 64px) / ${LETTERS.length})`;
+      span.style.letterSpacing = "0.05em";
+      span.style.transitionDelay = `${i * 90}ms`;
+      span.innerText = letter;
+      container.appendChild(span);
+    });
+
+    // Start Intro Sequences
+    setTimeout(() => {
+      // Transition Letters in
+      const spans = container.querySelectorAll("span");
+      spans.forEach(span => {
+        span.style.opacity = "1";
+        span.style.filter = "blur(0px)";
+        span.style.transform = "translateY(0px)";
+      });
+    }, 80);
+
+    // Fade Letters Out
+    setTimeout(() => {
+      const spans = container.querySelectorAll("span");
+      spans.forEach((span, i) => {
+        span.style.transition = `opacity 450ms cubic-bezier(0.4,0,1,1) ${i * 55}ms, filter 450ms cubic-bezier(0.4,0,1,1) ${i * 55}ms, transform 450ms cubic-bezier(0.4,0,1,1) ${i * 55}ms`;
+        span.style.opacity = "0";
+        span.style.filter = "blur(24px)";
+        span.style.transform = "translateY(-20px)";
+      });
+    }, 1500);
+
+    // Retract Curtain
+    setTimeout(() => {
+      introCurtain.style.bottom = "100%";
+    }, 1800);
+
+    // Trigger Hero zoom and reveals
+    setTimeout(() => {
+      document.getElementById("hero-video").style.transform = "scale(1.01)"; // Reduced scale to protect high-res video quality
+      const heroTitle = document.getElementById("hero-title");
+      heroTitle.style.opacity = "1";
+      heroTitle.style.filter = "blur(0px)";
+      heroTitle.style.transform = "translateY(0px)";
+
+      const heroMetrics = document.querySelectorAll(".hero-metric");
+      heroMetrics.forEach(m => {
+        m.style.opacity = "1";
+        m.style.filter = "blur(0px)";
+        m.style.transform = "translateY(0px)";
+      });
+
+      // Animate Tasks Count
+      animateCounter("metric-tasks", 0, 12400, 1800);
+    }, 2800);
+
+    // Hide intro panel completely
+    setTimeout(() => {
+      introCurtain.remove();
+    }, 3600);
+
+    // ─── B. Simple Counter Animation ───
+    function animateCounter(id, start, end, duration) {
+      const obj = document.getElementById(id);
+      let current = start;
+      const range = end - start;
+      const increment = end > start ? 1 : -1;
+      const stepTime = Math.abs(Math.floor(duration / range));
+      const finalStep = stepTime > 15 ? stepTime : 15;
+      const addition = Math.ceil(range / (duration / finalStep));
+      
+      const timer = setInterval(() => {
+        current += addition;
+        if (current >= end) {
+          obj.innerText = end.toLocaleString() + "+";
+          clearInterval(timer);
+        } else {
+          obj.innerText = current.toLocaleString() + "+";
+        }
+      }, finalStep);
+    }
+
+    // ─── C. Scroll Reveal Observer ───
+    document.addEventListener("DOMContentLoaded", () => {
+      const reveals = document.querySelectorAll(".reveal");
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add("active");
+          }
+        });
+      }, { threshold: 0.05 }); // Lower threshold for mobile ease
+      reveals.forEach(r => obs.observe(r));
+
+      // ─── FAQ Accordion Toggle ───
+      document.querySelectorAll(".faq-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".faq-item");
+          const panel = item.querySelector(".faq-panel");
+          const icon = item.querySelector(".faq-icon");
+          const isOpen = panel.classList.contains("open");
+
+          // Close any other open item (accordion behavior — only one open at a time)
+          document.querySelectorAll(".faq-panel.open").forEach((p) => {
+            if (p !== panel) {
+              p.classList.remove("open");
+              p.closest(".faq-item").querySelector(".faq-icon").classList.remove("open");
+              p.closest(".faq-item").querySelector(".faq-toggle").setAttribute("aria-expanded", "false");
+            }
+          });
+
+          panel.classList.toggle("open", !isOpen);
+          icon.classList.toggle("open", !isOpen);
+          btn.setAttribute("aria-expanded", String(!isOpen));
+        });
+      });
+    });
+
+    // ─── D. Stacking Sticky Cards Logic ───
+    const cards = document.querySelectorAll(".sticky-card");
+    const STICKY_TOP = 80;
+    const STICKY_STEP = 16;
+    const SCALE_STEP = 0.03; // Smooth transition scale
+    const OFFSET_STEP = 6;  // Smooth offset spacing
+
+    window.addEventListener("scroll", () => {
+      // Skip animations on mobile for smoother device performances
+      if (window.innerWidth < 768) return;
+      
+      cards.forEach((card, i) => {
+        const scaler = card.querySelector(".card-scaler");
+        let depth = 0;
+        // Count how many cards below this one have reached their sticky threshold
+        for (let j = i + 1; j < cards.length; j++) {
+          const rect = cards[j].getBoundingClientRect();
+          const targetTop = STICKY_TOP + j * STICKY_STEP;
+          if (rect.top <= targetTop + 2) {
+            depth++;
+          }
+        }
+        const scale = 1 - depth * SCALE_STEP;
+        const translateY = depth * OFFSET_STEP;
+        scaler.style.transform = `scale(${scale}) translateY(${translateY}px)`;
+      });
+    });
+
+    // Reset scales on resize if changing viewports
+    window.addEventListener("resize", () => {
+      if (window.innerWidth < 768) {
+        cards.forEach(card => {
+          const scaler = card.querySelector(".card-scaler");
+          scaler.style.transform = "none";
+        });
+      }
+    });
+
+    // ─── E. Developer Experience Tabs Logic ───
+    const STEPS_DATA = [
+      {
+        file: "terminal",
+        code: `<span class="text-[#9ca3af]"># Set up the Azure AI Foundry project</span><br><span class="text-[#16a34a]">$ </span>az ai foundry init<br><div class="h-3"></div><span class="text-[#9ca3af]"># Initialize your project</span><br><span class="text-[#16a34a]">$ </span>az ai foundry configure<br><div class="h-3"></div><span class="text-[#6b7280]">✓ Project initialized</span><br><span class="text-[#6b7280]">✓ Config file created</span><br><span class="text-[#6b7280]">✓ Ready to build</span>`
+      },
+      {
+        file: "agents/researcher.ts",
+        code: `<span class="text-[#9ca3af]">// agents/researcher.ts</span><br><span class="text-[#7c3aed]">import</span> { Agent, Tool } <span class="text-[#7c3aed]">from</span> <span class="text-[#16a34a]">'azure-ai-foundry-sdk'</span><br><div class="h-3"></div><span class="text-[#7c3aed]">const</span> webSearch <span class="text-[#7c3aed]">=</span> <span class="text-[#7c3aed]">new</span> <span class="text-[#b45309]">Tool</span>('web-search', async (q) =&gt; { ... })<br><div class="h-3"></div><span class="text-[#7c3aed]">export const</span> researcher <span class="text-[#7c3aed]">=</span> <span class="text-[#7c3aed]">new</span> <span class="text-[#b45309]">Agent</span>({<br><span class="text-[#2563eb]">  name</span>: <span class="text-[#16a34a]">'researcher'</span>,<br><span class="text-[#2563eb]">  model</span>: <span class="text-[#16a34a]">'claude-opus'</span>,<br><span class="text-[#2563eb]">  tools</span>: [webSearch],<br><span class="text-[#2563eb]">  memory</span>: <span class="text-[#16a34a]">true</span>,<br>});`
+      },
+      {
+        file: "agents/memory.ts",
+        code: `<span class="text-[#9ca3af]">// Add long-term memory to any agent</span><br><span class="text-[#7c3aed]">import</span> { VectorMemory } <span class="text-[#7c3aed]">from</span> <span class="text-[#16a34a]">'azure-ai-foundry-memory'</span><br><div class="h-3"></div><span class="text-[#7c3aed]">const</span> memory <span class="text-[#7c3aed]">=</span> <span class="text-[#7c3aed]">new</span> <span class="text-[#b45309]">VectorMemory</span>({<br><span class="text-[#2563eb]">  provider</span>: <span class="text-[#16a34a]">'pgvector'</span>,<br><span class="text-[#2563eb]">  namespace</span>: <span class="text-[#16a34a]">'researcher'</span>,<br>})<br><div class="h-3"></div><span class="text-[#9ca3af]">// Attach to agent</span><br>researcher.use(memory)`
+      },
+      {
+        file: "terminal",
+        code: `<span class="text-[#9ca3af]"># Deploy to your Azure tenant</span><br><span class="text-[#16a34a]">$ </span>az deploy --prod<br><div class="h-3"></div><span class="text-[#6b7280]">  Building agent...</span><br><span class="text-[#6b7280]">  Running tests...</span><br><span class="text-[#6b7280]">  Deploying to edge...</span><br><div class="h-3"></div><span class="text-[#16a34a]">✓ researcher deployed</span><br><span class="text-[#2563eb] underline">  → https://[your-tenant].azurewebsites.net/agent</span>`
+      }
+    ];
+
+    let currentTab = 0;
+    const fileLabel = document.getElementById("code-file-label");
+    const containerCode = document.getElementById("code-output-container");
+    const indicatorDots = document.getElementById("code-indicator-dots");
+
+    function renderCode(index) {
+      const data = STEPS_DATA[index];
+      containerCode.style.opacity = 0;
+      containerCode.style.filter = "blur(4px)";
+      fileLabel.style.opacity = 0;
+      
+      setTimeout(() => {
+        fileLabel.innerText = data.file;
+        containerCode.innerHTML = data.code;
+        fileLabel.style.opacity = 1;
+        containerCode.style.opacity = 1;
+        containerCode.style.filter = "blur(0px)";
+        
+        // Update dots
+        const dots = indicatorDots.querySelectorAll("div");
+        dots.forEach((dot, d) => {
+          if (d === index % 3) {
+            dot.className = "w-2 h-2 rounded-full bg-black/25 transition-all duration-300";
+          } else {
+            dot.className = "w-2 h-2 rounded-full bg-black/8 transition-all duration-300";
+          }
+        });
+      }, 180);
+    }
+
+    function switchTab(index) {
+      if (index === currentTab) return;
+      
+      // Update buttons style
+      const buttons = document.querySelectorAll(".tab-button");
+      buttons.forEach((btn, i) => {
+        const num = btn.querySelector(".tab-num");
+        const title = btn.querySelector(".tab-title");
+        if (i === index) {
+          btn.className = "tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-black/[0.04] border-black/[0.12] shadow-sm";
+          num.className = "tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.08] text-black/70";
+          title.className = "tab-title text-sm font-light text-black/80";
+        } else {
+          btn.className = "tab-button text-left rounded-2xl border p-5 md:p-6 transition-all duration-200 bg-white/70 border-black/[0.06] shadow-sm";
+          num.className = "tab-num flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light bg-black/[0.04] text-black/35";
+          title.className = "tab-title text-sm font-light text-black/50";
+        }
+      });
+
+      currentTab = index;
+      renderCode(index);
+    }
+
+    // Auto rotate tabs
+    setInterval(() => {
+      let nextTab = (currentTab + 1) % STEPS_DATA.length;
+      switchTab(nextTab);
+    }, 3200);
+
+    // Init code box
+    renderCode(0);
+
+    // ─── F. Live Audit Log Simulation (Security Section) ───
+    const auditContainer = document.getElementById("audit-log-container");
+    const actions = ["agent_executed", "decision_logged", "tool_called", "memory_updated", "output_generated", "auth_approved", "resubmission_scheduled"];
+    
+    function appendLog() {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      const action = actions[Math.floor(Math.random() * actions.length)];
+      
+      const row = document.createElement("div");
+      row.className = "flex items-center gap-3 px-3 py-2 rounded-lg bg-black/[0.02] hover:bg-black/[0.04] transition-colors border border-black/[0.04] group cursor-pointer opacity-0 translate-y-2";
+      row.style.animation = "rowSlideIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards";
+      row.innerHTML = `
+        <span class="text-[10px] text-black/25 font-mono min-w-[60px]">${timeStr}</span>
+        <span class="text-[11px] text-black/50 font-light flex-1">${action}</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-green-500/60 group-hover:bg-green-500 transition-colors"></span>
+      `;
+      
+      auditContainer.appendChild(row);
+      // Keep only top 5 logs
+      if (auditContainer.children.length > 5) {
+        auditContainer.removeChild(auditContainer.firstChild);
+      }
+    }
+
+    // Seed logs
+    for(let i=0; i<5; i++) {
+      appendLog();
+    }
+    // Update periodically
+    setInterval(appendLog, 2400);
+
+    // ─── G. Live Agent Activity Feed Simulator ───
+    const agentNames = ["analyst-7f2a", "executor-3b1c", "monitor-9d4e", "researcher-2c8f", "planner-5a3d", "writer-1e9b", "auditor-4f2c"];
+    const agentTasks = [
+      "Extracting fields from incoming invoice",
+      "Summarizing client meeting transcript",
+      "Flagging missing fields on submitted form",
+      "Syncing new lead to CRM",
+      "Generating monthly report draft",
+      "Checking document against compliance rules",
+      "Routing support ticket by topic"
+    ];
+    const regions = ["us-east", "eu-west", "ap-south", "us-west"];
+    const feedContainer = document.getElementById("live-feed-card-wrapper");
+
+    function renderFeedContainer() {
+      feedContainer.innerHTML = `
+        <div class="border border-black/8 rounded-2xl overflow-hidden bg-white/70 shadow-sm">
+          <div class="grid grid-cols-[80px_1fr_80px_70px] px-4 py-2 border-b border-black/6 bg-black/[0.03]">
+            <span class="text-[8px] tracking-widest text-black/30 font-mono">AGENT</span>
+            <span class="text-[8px] tracking-widest text-black/30 font-mono">TASK</span>
+            <span class="text-[8px] tracking-widest text-black/30 font-mono">REGION</span>
+            <span class="text-[8px] tracking-widest text-black/30 font-mono">STATUS</span>
+          </div>
+          <div id="feed-rows-wrapper" class="overflow-hidden"></div>
+        </div>
+      `;
+    }
+
+    function createFeedRow() {
+      const name = agentNames[Math.floor(Math.random() * agentNames.length)];
+      const task = agentTasks[Math.floor(Math.random() * agentTasks.length)];
+      const reg = regions[Math.floor(Math.random() * regions.length)];
+      const progress = Math.floor(Math.random() * 85 + 10);
+      const id = Math.random().toString(36).slice(2, 8).toUpperCase();
+      
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-[80px_1fr_80px_70px] px-4 py-3 border-b border-black/[0.04] gap-2 items-center opacity-0 translate-y-3";
+      row.style.animation = "rowSlideIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards";
+      row.innerHTML = `
+        <div>
+          <div class="text-[9px] font-mono text-black/65">${name}</div>
+          <div class="text-[7.5px] font-mono text-black/25">#${id}</div>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[9px] text-black/50 leading-tight truncate mb-1.5">${task}</div>
+          <div class="w-full h-[2px] bg-black/8 rounded-full">
+            <div class="h-full bg-black/35 rounded-full" style="width: ${progress}%; transition: width 0.5s linear;"></div>
+          </div>
+        </div>
+        <span class="text-[8px] font-mono text-black/30">${reg}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#4ade80]" style="box-shadow: 0 0 6px #4ade80; animation: statusPulse 2s ease-in-out infinite;"></span>
+          <span class="text-[8px] font-mono text-black/35">running</span>
+        </div>
+      `;
+      return row;
+    }
+
+    renderFeedContainer();
+    const rowsWrapper = document.getElementById("feed-rows-wrapper");
+
+    // Initial seed rows
+    for(let i=0; i<6; i++) {
+      rowsWrapper.appendChild(createFeedRow());
+    }
+
+    // Refresh rows
+    setInterval(() => {
+      rowsWrapper.appendChild(createFeedRow());
+      if (rowsWrapper.children.length > 6) {
+        rowsWrapper.removeChild(rowsWrapper.firstChild);
+      }
+    }, 2800);
+
+    // Live agent global counter ticking
+    const liveCounterEl = document.getElementById("live-agents-counter");
+    let currentAgentCount = 6;
+    setInterval(() => {
+      currentAgentCount += Math.floor(Math.random() * 3 - 1);
+      liveCounterEl.innerText = currentAgentCount.toLocaleString();
+    }, 1200);
+
+  </script>
+</body>
+</html>
